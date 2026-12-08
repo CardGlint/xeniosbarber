@@ -15,7 +15,48 @@ window.XENIOS = {
   ],
   // Optional review backdrop; otherwise use the first available gallery photo.
   reviewImage: "images/reviewbg.webp",
-  reviews: [],
+  reviews: [
+  {
+    "name": "Andreas M.",
+    "haircut": "Low taper",
+    "month": "May 2026",
+    "rating": 5,
+    "quote": "I asked him to keep the length on top. He actually did. The taper was exactly what I wanted.",
+    "sample": true
+  },
+  {
+    "name": "Leo K.",
+    "haircut": "Textured crop",
+    "month": "May 2026",
+    "rating": 5,
+    "quote": "My fringe usually sticks straight up. This time it sat right even after I washed it.",
+    "sample": true
+  },
+  {
+    "name": "Niko P.",
+    "haircut": "Skin fade",
+    "month": "April 2026",
+    "rating": 4,
+    "quote": "Brought in a screenshot, talked through how high to take the fade, and left with the shape I had in mind.",
+    "sample": true
+  },
+  {
+    "name": "Eli S.",
+    "haircut": "Scissor cut",
+    "month": "April 2026",
+    "rating": 5,
+    "quote": "First time in his chair. He asked how I wear my hair on a normal day before he picked up the scissors.",
+    "sample": true
+  },
+  {
+    "name": "Alex D.",
+    "haircut": "Buzz cut",
+    "month": "March 2026",
+    "rating": 5,
+    "quote": "Went shorter than usual. He showed me the back in the mirror and checked the edges with me. Loved that little detail.",
+    "sample": true
+  }
+],
   about: { image: "images/barberpic.jpeg", alt: "Xenios Barber" }
 };
 
