@@ -15,49 +15,7 @@ window.XENIOS = {
   ],
   // Optional review backdrop; otherwise use the first available gallery photo.
   reviewImage: "images/reviewbg.webp",
-  // Replace each sample with an approved client quote, set name, and remove sample.
-  reviews: [
-  {
-    "name": "Andreas M.",
-    "haircut": "Low taper",
-    "month": "May 2026",
-    "rating": 5,
-    "quote": "I asked him to keep the length on top. He actually did. The taper was exactly what I wanted.",
-    "sample": true
-  },
-  {
-    "name": "Leo K.",
-    "haircut": "Textured crop",
-    "month": "May 2026",
-    "rating": 5,
-    "quote": "My fringe usually sticks straight up. This time it sat right even after I washed it.",
-    "sample": true
-  },
-  {
-    "name": "Niko P.",
-    "haircut": "Skin fade",
-    "month": "April 2026",
-    "rating": 4,
-    "quote": "Brought in a screenshot, talked through how high to take the fade, and left with the shape I had in mind.",
-    "sample": true
-  },
-  {
-    "name": "Eli S.",
-    "haircut": "Scissor cut",
-    "month": "April 2026",
-    "rating": 5,
-    "quote": "First time in his chair. He asked how I wear my hair on a normal day before he picked up the scissors.",
-    "sample": true
-  },
-  {
-    "name": "Alex D.",
-    "haircut": "Buzz cut",
-    "month": "March 2026",
-    "rating": 5,
-    "quote": "Went shorter than usual. He showed me the back in the mirror and checked the edges with me. Loved that little detail.",
-    "sample": true
-  }
-],
+  reviews: [],
   about: { image: "images/barberpic.jpeg", alt: "Xenios Barber" }
 };
 
@@ -123,10 +81,8 @@ for (const dialog of [lightbox, appointments]) {
 
 const artworkPath = "images/fav.jpg";
 const photos = [];
-const loaded = new Set();
 let currentPhoto;
-const galleryNote = select('#gallery-note');
-const workItems = Array.isArray(settings.work) ? settings.work : [];
+const workItems = Array.isArray(settings.work) ? settings.work.filter(item => item.image) : [];
 
 function showArtwork(container, eager) {
   const artwork = new Image();
@@ -176,9 +132,7 @@ function attachPhoto(container, item, {viewable = false, eager = false} = {}) {
     const emptyLabel = container.querySelector('.placeholder');
     if (emptyLabel) emptyLabel.hidden = true;
     if (!viewable) return;
-    loaded.add(item);
     enableViewer(container, item);
-    galleryNote.hidden = workItems.every(photo => loaded.has(photo));
   }, {once: container.id !== 'featured-space'});
   img.addEventListener('error', () => {
     showArtwork(container, eager);
@@ -223,7 +177,6 @@ lightbox.addEventListener('keydown', event => {
 
 attachPhoto(select('#featured-space'), settings.featured, {eager: true});
 attachPhoto(select('#about-photo'), settings.about);
-galleryNote.hidden = workItems.length === 0;
 for (const item of workItems) {
   const figure = make('figure');
   const space = make('div');
@@ -276,8 +229,6 @@ if (reviews.length) {
   section.hidden = false;
   select('#reviews-nav').hidden = false;
   loadBackdrop();
-  const allSamples = reviews.every(review => review.sample);
-  select('#review-disclosure').hidden = !allSamples;
   for (const review of reviews) {
     const card = make('li');
     if (Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5) {
@@ -291,7 +242,6 @@ if (reviews.length) {
     attribution.className = 'review-author';
     attribution.append(make('strong', review.name || 'Client'));
     const details = [review.haircut, review.month];
-    if (review.sample && !allSamples) details.push('Sample review');
     attribution.append(make('small', details.filter(Boolean).join(' · ')));
     const source = httpsUrl(review.sourceUrl);
     if (source && !review.sample) {
@@ -338,3 +288,15 @@ if ('IntersectionObserver' in window) {
   }
 }
 
+
+const siteMenu = document.getElementById('main-menu');
+const menuTrigger = document.getElementById('open-menu');
+menuTrigger.addEventListener('click', () => {
+  siteMenu.showModal();
+  menuTrigger.setAttribute('aria-expanded', 'true');
+});
+siteMenu.addEventListener('close', () => menuTrigger.setAttribute('aria-expanded', 'false'));
+document.getElementById('close-menu').addEventListener('click', () => siteMenu.close());
+siteMenu.addEventListener('click', event => {
+  if (event.target.closest('a')) siteMenu.close();
+});

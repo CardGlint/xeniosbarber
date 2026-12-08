@@ -10,9 +10,9 @@
   <meta property="og:description" content="Haircuts and life in the chair. Nicosia, Cyprus.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="images/favcon.png">
-  <link rel="stylesheet" href="style.css?v=original-fit">
+  <link rel="stylesheet" href="style.css?v=menu">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Xenios Barber","jobTitle":"Barber and content creator","workLocation":{"@type":"Place","name":"Nicosia, Cyprus"},"sameAs":["https://www.instagram.com/xenios_barber/","https://www.tiktok.com/@xenios_barber"]}</script>
-  <script defer src="script.js?v=original-fit"></script>
+  <script defer src="script.js?v=menu"></script>
 </head>
 <body id="top">
   <a href="#main" class="skip">Skip to content</a>
@@ -22,18 +22,16 @@
         <img class="logo" src="images/favcon.png" alt="" width="58" height="58">
         <span class="brand-name"><strong>XENIOS</strong> <span>BARBER</span></span>
       </a>
-      <nav class="navigation" id="site-nav" aria-label="Main navigation">
-        <a href="#work">Work</a>
-        <a href="#reviews" id="reviews-nav" hidden>Reviews</a>
-        <a href="#about">About</a>
-      </nav>
-      <div class="header-socials" aria-label="Social profiles">
-        <a href="https://www.instagram.com/xenios_barber/" aria-label="Xenios on Instagram" title="Instagram · @xenios_barber"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.9"/><circle cx="17.4" cy="6.8" r="1.15" fill="currentColor"/></svg></a>
-        <a href="https://www.tiktok.com/@xenios_barber" aria-label="Xenios on TikTok" title="TikTok · @xenios_barber"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><path fill="currentColor" d="M15.3 2h-3.5v13.7a2.95 2.95 0 1 1-2.55-2.92V9.2a6.47 6.47 0 1 0 6.05 6.45V8.76a8.15 8.15 0 0 0 4.88 1.62V6.87A4.94 4.94 0 0 1 15.3 2Z"/></svg></a>
-      </div>
-      <a class="book" data-book href="book.html"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15.5" rx="2"/><path d="M7.5 3v5m9-5v5m-13 2.5h17m-12 5h3"/></g></svg><span>Book a cut</span></a>
+      <button id="open-menu" type="button" aria-haspopup="dialog" aria-controls="main-menu" aria-expanded="false">Menu <span aria-hidden="true">☰</span></button>
     </div>
   </header>
+  <dialog id="main-menu" aria-label="Site navigation">
+    <div class="menu-inner page-width">
+      <div class="menu-head"><span class="brand-name"><strong>XENIOS</strong><span>BARBER</span></span><button type="button" id="close-menu" autofocus>Close ×</button></div>
+      <nav aria-label="Main navigation"><a href="#work">Selected work</a><a href="#reviews" id="reviews-nav" hidden>Client reviews</a><a href="#about">About Xenios</a><a class="menu-book" href="book.html">Book a cut</a></nav>
+      <div class="menu-social"><a href="https://www.instagram.com/xenios_barber/">Instagram</a><a href="https://www.tiktok.com/@xenios_barber">TikTok</a></div>
+    </div>
+  </dialog>
   <main id="main">
     <section class="entrance" aria-labelledby="entrance-title">
       <div class="entrance-copy page-width">
@@ -65,13 +63,12 @@
       </div>
       <div class="gallery" id="gallery"></div>
       <noscript><p>Explore the haircut portfolio on <a class="underlined" href="https://www.instagram.com/xenios_barber/">Instagram</a>.</p></noscript>
-      <p class="gallery-note" id="gallery-note" hidden>Xenios artwork fills the spaces reserved for upcoming photographs.</p>
     </section>
 
     <section class="section" id="reviews" aria-labelledby="reviews-title" hidden>
       <div class="page-width">
       <div class="section-header">
-        <div><h2 id="reviews-title">Client reviews</h2><small id="review-disclosure" hidden>Sample reviews</small></div>
+        <div><h2 id="reviews-title">Client reviews</h2></div>
         <div class="review-buttons" aria-label="Scroll reviews">
           <span id="review-position"></span>
           <button type="button" data-review-step="-1" aria-label="Earlier reviews" aria-controls="review-list">‹</button>
@@ -83,7 +80,6 @@
     </section>
     <section class="about section page-width" id="about" aria-labelledby="about-heading">
       <div class="photo-space portrait-space" id="about-photo">
-        <span class="placeholder"><span class="crop-mark" aria-hidden="true"></span>Studio portrait</span>
       </div>
       <div class="about-copy">
         <h2 id="about-heading">I’m Xenios.<span class="barber-pole" aria-hidden="true"></span></h2>

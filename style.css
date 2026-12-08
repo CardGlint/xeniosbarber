@@ -113,8 +113,10 @@ a:focus-visible, button:focus-visible { outline: 3px solid #8a5adc; outline-offs
   }
 }
 @media (max-width: 680px) {
+  .entrance { --caption-drop: clamp(28px, 9vw, 44px); background: #101012; }
+  .cover-photo { bottom: var(--caption-drop); }
   .entrance-copy {
-    min-height: calc(100vw * 448 / 620);
+    min-height: calc(100vw * 448 / 620 + var(--caption-drop));
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-end;
@@ -126,7 +128,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid #8a5adc; outline-offs
   .entrance-detail p { line-height: 1.35; }
   .entrance-detail p br { display: none; }
   .cover-photo .is-artwork img { object-position: center top; }
-  .cover-photo::after { background: linear-gradient(0deg, #101012fa, #101012df 21%, transparent 53%); }
+  .cover-photo::after { background: linear-gradient(0deg, #101012, #101012df 21%, transparent 53%); }
 }
 .photo-space { position: relative; display: grid; place-items: center; overflow: hidden; background: var(--mat, #e4e1dc); }
 .photo-space img { position: absolute; width: 100%; height: 100%; object-fit: cover; inset: 0; }
@@ -537,3 +539,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
+
+.site-header:has(#open-menu) .header-inner { display:flex; justify-content:space-between; padding-block:8px; }
+#open-menu, #close-menu { border:1px solid #726b78; background:transparent; color:var(--paper); border-radius:var(--radius); min-height:44px; padding:8px 16px; font-weight:600; }
+#open-menu span { color:var(--lilac); margin-left:6px; }
+#main-menu { position:fixed; inset:0; margin:0; width:100%; height:100vh; height:100dvh; max-width:none; max-height:none; padding:0; border:0; border-radius:0; background:var(--ink); color:var(--paper); overscroll-behavior:contain; }
+body:has(#main-menu[open]) { overflow:hidden; }
+.menu-inner { min-height:100%; display:flex; flex-direction:column; padding-block:16px max(24px,env(safe-area-inset-bottom)); }
+.menu-head, .menu-social { display:flex; align-items:center; justify-content:space-between; }
+.menu-inner nav { display:grid; margin-block:auto; padding-block:2rem; }
+.menu-inner nav a { border-top:1px solid #47434b; padding:.14em 0; font-size:clamp(2.6rem,7vw,6rem); line-height:1.2; font-weight:600; letter-spacing:-.055em; }
+.menu-book,.menu-inner a:hover { color:var(--lilac); }
+.menu-social { justify-content:flex-start; gap:24px; padding-top:18px; border-top:1px solid #47434b; }
