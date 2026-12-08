@@ -227,7 +227,7 @@ if (reviews.length) {
   backdrop.addEventListener('error', loadBackdrop);
   section.prepend(backdrop);
   section.hidden = false;
-  select('#reviews-nav').hidden = false;
+  select('.review-buttons').hidden = false;
   loadBackdrop();
   for (const review of reviews) {
     const card = make('li');
@@ -299,4 +299,8 @@ siteMenu.addEventListener('close', () => menuTrigger.setAttribute('aria-expanded
 document.getElementById('close-menu').addEventListener('click', () => siteMenu.close());
 siteMenu.addEventListener('click', event => {
   if (event.target.closest('a')) siteMenu.close();
+});
+
+matchMedia('(max-width: 680px)').addEventListener('change', event => {
+  if (!event.matches && siteMenu.open) siteMenu.close();
 });

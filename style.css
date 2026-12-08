@@ -551,3 +551,11 @@ body:has(#main-menu[open]) { overflow:hidden; }
 .menu-inner nav a { border-top:1px solid #47434b; padding:.14em 0; font-size:clamp(2.6rem,7vw,6rem); line-height:1.2; font-weight:600; letter-spacing:-.055em; }
 .menu-book,.menu-inner a:hover { color:var(--lilac); }
 .menu-social { justify-content:flex-start; gap:24px; padding-top:18px; border-top:1px solid #47434b; }
+
+#open-menu { display:none; }
+.menu-social a { display:grid; place-items:center; width:44px; height:44px; }
+@media (max-width:680px) {
+  .site-header .header-inner > :is(.navigation,.header-socials) { display:none; }
+  #open-menu { display:grid; place-items:center; width:44px; padding:0; color:var(--lilac); }
+  .site-header:has(#open-menu) .header-inner { gap:8px; }
+}
