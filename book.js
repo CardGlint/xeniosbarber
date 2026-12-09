@@ -7,9 +7,9 @@ const places = [
   ["Xenios' house",'Private haircut','m2 11 10-8 10 8m-17-1v11h14V10m-9 11v-7h4v7'],
   ['Custom location','Private haircut at your place','M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z']
 ];
-const haircutPrice = '$10';
+let prices = {};
 function priceForPlace(index) {
-  return index === 0 || index === 1 ? haircutPrice : '';
+  return prices[index] == null ? '' : '$' + (prices[index]/100).toLocaleString('en-US');
 }
 let place, slot;
 function now() {
@@ -65,6 +65,7 @@ async function loadSchedule() {
     const result = await api('/api/schedule');
     if (request !== scheduleRequest) return;
     schedule = result;
+    showPrices(result.prices);
     if (!locationAllowsDate($('date').value,place)) {
       $('date').value = '';
       slot = null;
@@ -260,3 +261,12 @@ $('bookNow').onclick=async()=>{
 $('closeConfirmation').onclick=()=>$('confirmation').close();
 $('confirmation').onclose=()=>$('summary').focus();
 show(0,false);
+
+function showPrices(values) {
+  prices = values || {};
+  [...$('locations').children].forEach((button,index)=>{
+    const price = priceForPlace(index);
+    button.querySelector('small').textContent = places[index][1] + (price ? ' · ' + price : '');
+  });
+}
+api('/api/schedule').then(result=>{ if (!scheduleRequest) showPrices(result.prices); }).catch(()=>{});
