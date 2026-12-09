@@ -7,6 +7,10 @@ const places = [
   ["Xenios' house",'Private haircut','m2 11 10-8 10 8m-17-1v11h14V10m-9 11v-7h4v7'],
   ['Custom location','Private haircut at your place','M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z']
 ];
+const haircutPrice = '$10';
+function priceForPlace(index) {
+  return index === 0 || index === 1 ? haircutPrice : '';
+}
 let place, slot;
 function now() {
   return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Nicosia',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
@@ -29,25 +33,52 @@ function show(i, focus=true) {
   if(focus){const h=stages[i].querySelector('h1');h.tabIndex=-1;h.focus();}
 }
 places.forEach(([title,detail,path],i)=>{
+  const price = priceForPlace(i);
+  const description = price ? detail + ' · ' + price : detail;
   const b=document.createElement('button');b.className='spot';
-  b.innerHTML='<span class="icon"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5"><path d="'+path+'"/></svg></span><span><strong>'+title+'</strong><small>'+detail+'</small></span>';
+  b.innerHTML='<span class="icon"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5"><path d="'+path+'"/></svg></span><span><strong>'+title+'</strong><small>'+description+'</small></span>';
   b.onclick=()=>{if(place!==i) slot=null;
     place=i;
     if (!locationAllowsDate($('date').value, place)) {
       $('date').value='';
       slot=null;
     }
-    [...$('locations').children].forEach((el,n)=>el.setAttribute('aria-pressed',String(i===n)));$('addressLabel').hidden=i!==2;$('address').required=i===2;renderCalendar();renderTimes();show(1)};
+    [...$('locations').children].forEach((el,n)=>el.setAttribute('aria-pressed',String(i===n)));$('addressLabel').hidden=i!==2;$('address').required=i===2;show(1);loadSchedule()};
   $('locations').append(b);
 });
 const today = () => now().slice(0,10);
 let month = new Date(today().slice(0,7)+'-01T12:00:00');
+let schedule;
+let scheduleRequest = 0;
 function locationAllowsDate(day, locationIndex) {
-  if (!day) return false;
-  const weekday = new Date(day+'T12:00:00Z').getUTCDay();
-  if (locationIndex === 0) return weekday === 0;
-  if (locationIndex === 1) return weekday !== 2;
-  return true;
+  if (!day || !schedule || schedule.blocked.includes(day)) return false;
+  const weekday = (new Date(day+'T12:00:00Z').getUTCDay()+6)%7;
+  return schedule.weekdays[locationIndex]?.includes(weekday);
+}
+async function loadSchedule() {
+  const request = ++scheduleRequest;
+  schedule = null;
+  ++availabilityVersion;
+  $('schedule').hidden = true;
+  renderCalendar();
+  try {
+    const result = await api('/api/schedule');
+    if (request !== scheduleRequest) return;
+    schedule = result;
+    if (!locationAllowsDate($('date').value,place)) {
+      $('date').value = '';
+      slot = null;
+    }
+    renderCalendar();
+    renderTimes();
+  } catch {
+    if (request !== scheduleRequest) return;
+    const retry = document.createElement('button');
+    retry.textContent = 'Could not load booking days. Try again';
+    retry.style.gridColumn = '1 / -1';
+    retry.onclick = loadSchedule;
+    $('days').replaceChildren(retry);
+  }
 }
 const haircutMinutes = 40;
 let availabilityVersion=0;
@@ -95,7 +126,7 @@ function renderCalendar() {
   }
 }
 for(const [id, offset] of [['prev',-1],['next',1]]) {
-  $(id).onclick=()=>{month.setMonth(month.getMonth()+offset);renderCalendar();animateChange($('days'),offset*12)};
+  $(id).onclick=()=>{month.setMonth(month.getMonth()+offset);loadSchedule();animateChange($('days'),offset*12)};
 }
 async function renderTimes() {
   const version=++availabilityVersion;
@@ -122,6 +153,7 @@ async function renderTimes() {
     times.append(retry);
     return;
   }
+  const groups = new Map();
   for (const value of available) {
     const [hours, minute] = value.split(':');
     const hour = Number(hours);
@@ -134,7 +166,21 @@ async function renderTimes() {
       $('visitRecap').textContent = places[place][0] + ' · ' + dateLabel + ' · ' + label;
       show(2);
     };
-    times.append(choice);
+    if (place === 0) {
+      times.append(choice);
+      continue;
+    }
+    if (!groups.has(hour)) {
+      const group = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = (hour % 12 || 12) + (hour < 12 ? ' AM' : ' PM');
+      group.append(heading);
+      times.append(group);
+      groups.set(hour, group);
+    }
+    const group = groups.get(hour);
+    if (slot?.value === value) group.open = true;
+    group.append(choice);
   }
   if(!times.childElementCount) times.textContent='No times available on this date. Choose another date.';
 }
@@ -168,6 +214,8 @@ document.querySelector('form').onsubmit=e=>{
   if(invalid.length){$(invalid[0]).focus();return;}
   const date=new Date($('date').value+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'full'}),location=places[place][0],handle='@'+$('handle').value.trim().replace(/^@/,'');
   const rows=[['Location',location],...(place===2?[['Address',address]]:[]),['Date',date],['Time',slot.label],['Instagram',handle],['Phone','+357 '+phone]];
+  const price = priceForPlace(place);
+  if (price) rows.push(['Price', price]);
   $('summary').replaceChildren();
   for(const [label,value] of rows){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;row.append(dt,dd);$('summary').append(row)}
   $('bookNow').hidden=false;

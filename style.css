@@ -559,3 +559,9 @@ body:has(#main-menu[open]) { overflow:hidden; }
   #open-menu { display:grid; place-items:center; width:44px; padding:0; color:var(--lilac); }
   .site-header:has(#open-menu) .header-inner { gap:8px; }
 }
+
+@media (max-width: 680px) {
+  .menu-social a { width: 56px; height: 56px; }
+  .menu-social svg { width: 36px; height: 36px; }
+  .footer-links a { display: inline-flex; align-items: center; min-height: 48px; font-size: 1.125rem; }
+}

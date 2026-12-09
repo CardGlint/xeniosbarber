@@ -122,3 +122,8 @@
 
 #confirmation { margin: auto; width: min(400px, calc(100% - 32px)); padding: 24px; border-radius: var(--radius); }
 #confirmation .back { display: block; margin-inline: auto; }
+
+#times details { border: 1px solid var(--line); border-radius: var(--radius); background: #faf8f4; }
+#times summary { cursor: pointer; padding: 14px 16px; font-weight: 600; }
+#times details[open] summary { background: #e8dafa; }
+#times details button { margin: 6px 12px 6px 24px; width: calc(100% - 36px); }

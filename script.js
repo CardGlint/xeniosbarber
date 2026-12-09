@@ -10,8 +10,8 @@ window.XENIOS = {
     { name: "", date: "", haircut: "", caption: "Haircut detail", image: "images/pic2.jpeg", alt: "" },
     { name: "", date: "", haircut: "", caption: "Texture", image: "images/pic3.jpeg", alt: "" },
     { name: "", date: "", haircut: "", caption: "In the chair", image: "images/pic4.jpeg", alt: "" },
-    { name: "", date: "", haircut: "", caption: "Back profile", image: "", alt: "" },
-    { name: "", date: "", haircut: "", caption: "Finished cut", image: "", alt: "" }
+    { name: "", date: "", haircut: "", caption: "This could be you.", image: "images/fav.jpg", alt: "Xenios Barber profile artwork" },
+    { name: "", date: "", haircut: "", caption: "Your next cut could go here.", image: "images/fav.jpg", alt: "Xenios Barber profile artwork" }
   ],
   // Optional review backdrop; otherwise use the first available gallery photo.
   reviewImage: "images/reviewbg.webp",
