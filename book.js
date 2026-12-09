@@ -9,7 +9,7 @@ const places = [
 ];
 let prices = {};
 function priceForPlace(index) {
-  return prices[index] == null ? '' : '$' + (prices[index]/100).toLocaleString('en-US');
+  return prices[index] == null ? '' : '€' + (prices[index]/100).toLocaleString('en-US');
 }
 let place, slot;
 function now() {
@@ -39,11 +39,28 @@ places.forEach(([title,detail,path],i)=>{
   b.innerHTML='<span class="icon"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5"><path d="'+path+'"/></svg></span><span><strong>'+title+'</strong><small>'+description+'</small></span>';
   b.onclick=()=>{if(place!==i) slot=null;
     place=i;
+    $('detailsNext').disabled = false;
+    const custom = place === 2;
+    $('customInstructions').hidden = !custom;
+    indicators[3].hidden = custom;
+    $('visitTitle').textContent = custom ? 'Choose a day' : 'Choose a date and time';
+    $('detailsNext').textContent = custom ? 'Book and DM Xenios' : 'Review appointment';
+    $('detailsBack').textContent = custom ? 'Back to dates' : 'Back to times';
+    $('customStatus').hidden = true;
+    $('customDm').hidden = true;
+    const locationNote = [
+      'Xenios will DM you the shop location.',
+      'Xenios will DM you his house location.'
+    ][place];
+    for (const note of document.querySelectorAll('[data-location-note]')) {
+      note.textContent = locationNote || '';
+      note.hidden = !locationNote;
+    }
     if (!locationAllowsDate($('date').value, place)) {
       $('date').value='';
       slot=null;
     }
-    [...$('locations').children].forEach((el,n)=>el.setAttribute('aria-pressed',String(i===n)));$('addressLabel').hidden=i!==2;$('address').required=i===2;show(1);loadSchedule()};
+    [...$('locations').children].forEach((el,n)=>el.setAttribute('aria-pressed',String(i===n)));show(1);loadSchedule()};
   $('locations').append(b);
 });
 const today = () => now().slice(0,10);
@@ -81,7 +98,7 @@ async function loadSchedule() {
     $('days').replaceChildren(retry);
   }
 }
-const haircutMinutes = 40;
+const haircutMinutes = 30;
 let availabilityVersion=0;
 let lastSubmission;
 async function api(path, options={}) {
@@ -120,6 +137,14 @@ function renderCalendar() {
       for(const dayButton of $('days').children) {
         dayButton.setAttribute('aria-pressed', String(dayButton===button));
       }
+      if (place === 2) {
+        $('detailsNext').disabled = false;
+        $('customStatus').hidden = true;
+        $('customDm').hidden = true;
+        $('visitRecap').textContent = label;
+        show(2);
+        return;
+      }
       renderTimes();
       animateChange($('schedule'), 8, 'Y');
     };
@@ -132,7 +157,7 @@ for(const [id, offset] of [['prev',-1],['next',1]]) {
 async function renderTimes() {
   const version=++availabilityVersion;
   const day=$('date').value, current=now();
-  $('schedule').hidden=!locationAllowsDate(day, place) || day<today();
+  $('schedule').hidden=place===2 || !locationAllowsDate(day, place) || day<today();
   const times=$('times');
   times.replaceChildren();
   if($('schedule').hidden) return;
@@ -186,11 +211,10 @@ async function renderTimes() {
   if(!times.childElementCount) times.textContent='No times available on this date. Choose another date.';
 }
 document.querySelectorAll('.back').forEach((b,i)=>b.onclick=()=>{if(i===1)renderTimes();show(i)});
-const fields=['handle','phone','address'];
+const fields=['handle','phone'];
 function errorFor(field) {
   if(field==='handle' && !/^@?[a-zA-Z0-9._]{1,30}$/.test($(field).value.trim())) return 'Enter your Instagram username, like xenios_barber.';
   if(field==='phone' && !/^\d{8}$/.test($(field).value.replace(/\s/g,''))) return 'Enter the eight digits after +357.';
-  if(field==='address' && place===2 && !$(field).value.trim()) return 'Add a street address or a Google Maps pin.';
   return '';
 }
 function validateField(field) {
@@ -207,14 +231,34 @@ for(const field of fields) {
   $(field).setAttribute('aria-describedby',error.id);
   $(field).oninput=()=>{if($(field).getAttribute('aria-invalid')==='true')validateField(field)};
 }
-document.querySelector('form').onsubmit=e=>{
+document.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
-  if(!slot || !locationAllowsDate($('date').value, place) || $('date').value+' '+slot.value<=now()){renderTimes();show(1);return;}
-  const phone=$('phone').value.replace(/\s/g,''),address=$('address').value.trim();
+  if(!locationAllowsDate($('date').value, place) || $('date').value<today() || (place!==2 && (!slot || $('date').value+' '+slot.value<=now()))){renderTimes();show(1);return;}
+  const phone=$('phone').value.replace(/\s/g,'');
   const invalid=fields.filter(field=>!validateField(field));
   if(invalid.length){$(invalid[0]).focus();return;}
   const date=new Date($('date').value+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'full'}),location=places[place][0],handle='@'+$('handle').value.trim().replace(/^@/,'');
-  const rows=[['Location',location],...(place===2?[['Address',address]]:[]),['Date',date],['Time',slot.label],['Instagram',handle],['Phone','+357 '+phone]];
+  if (place === 2) {
+    const button = $('detailsNext'), status = $('customStatus');
+    if (button.disabled) return;
+    button.disabled = true;
+    $('detailsBack').disabled = true;
+    status.hidden = false;
+    status.textContent = 'Saving your request…';
+    try {
+      await saveBooking({place, day:$('date').value, handle:handle.slice(1), phone});
+      status.textContent = 'Request saved. Opening Instagram…';
+      $('customDm').hidden = false;
+      window.location.assign($('customDm').href);
+    } catch (error) {
+      status.textContent = error.status === 409 ? 'Please go back and choose another day.' : error.message;
+      button.disabled = false;
+    } finally {
+      $('detailsBack').disabled = false;
+    }
+    return;
+  }
+  const rows=[['Location',location],['Date',date],['Time',slot.label],['Instagram',handle],['Phone','+357 '+phone]];
   const price = priceForPlace(place);
   if (price) rows.push(['Price', price]);
   $('summary').replaceChildren();
@@ -223,22 +267,25 @@ document.querySelector('form').onsubmit=e=>{
   $('status').textContent='';
   show(3);
 };
+async function saveBooking(details) {
+  const signature=JSON.stringify(details);
+  if(lastSubmission?.signature!==signature) lastSubmission={signature,key:crypto.randomUUID()};
+  const result=await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...details,requestId:lastSubmission.key})});
+  if(!result.saved) throw new Error('Booking could not be verified. Please retry.');
+}
 $('bookNow').onclick=async()=>{
   const button=$('bookNow');
   if(button.hidden || button.disabled) return;
   const details={place, day:$('date').value, time:slot.value,
     handle:$('handle').value.trim().replace(/^@/,''), phone:$('phone').value.replace(/\s/g,''),
-    address:place===2 ? $('address').value.trim() : ''};
-  const signature=JSON.stringify(details);
+    address:''};
   const edit=document.querySelector('section:last-of-type .back');
   button.disabled=true;
   edit.disabled=true;
   button.textContent='Booking…';
   try {
-    if(lastSubmission?.signature!==signature) lastSubmission={signature,key:crypto.randomUUID()};
-    const result=await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...details,requestId:lastSubmission.key})});
-    if(!result.saved) throw new Error('Booking could not be verified. Please retry.');
+    await saveBooking(details);
     button.hidden=true;
     edit.hidden=true;
     $('status').textContent='Appointment booked.';

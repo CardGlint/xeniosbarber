@@ -565,3 +565,19 @@ body:has(#main-menu[open]) { overflow:hidden; }
   .menu-social svg { width: 36px; height: 36px; }
   .footer-links a { display: inline-flex; align-items: center; min-height: 48px; font-size: 1.125rem; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop-arrival body::after {
+    content: "THE DROP"; display: grid; place-items: center; color: #101012; font: 400 clamp(4rem, 16vw, 13rem)/1 Impact, Anton, sans-serif; position: fixed; inset: -1px; background: #b99aff;
+    pointer-events: none; z-index: 2147483647;
+    animation: reveal-shop .75s cubic-bezier(.7,0,.2,1) both;
+  }
+  @keyframes reveal-shop {
+    from { clip-path: polygon(0 -30%,100% -30%,100% 130%,0 105%); }
+    to { clip-path: polygon(0 -30%,100% -30%,100% -1%,0 -26%); visibility: hidden; }
+  }
+}

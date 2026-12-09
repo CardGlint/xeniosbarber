@@ -16,47 +16,42 @@ window.XENIOS = {
   // Optional review backdrop; otherwise use the first available gallery photo.
   reviewImage: "images/reviewbg.webp",
   reviews: [
-  {
-    "name": "Andreas M.",
-    "haircut": "Low taper",
-    "month": "May 2026",
-    "rating": 5,
-    "quote": "I asked him to keep the length on top. He actually did. The taper was exactly what I wanted.",
-    "sample": true
-  },
-  {
-    "name": "Leo K.",
-    "haircut": "Textured crop",
-    "month": "May 2026",
-    "rating": 5,
-    "quote": "My fringe usually sticks straight up. This time it sat right even after I washed it.",
-    "sample": true
-  },
-  {
-    "name": "Niko P.",
-    "haircut": "Skin fade",
-    "month": "April 2026",
-    "rating": 4,
-    "quote": "Brought in a screenshot, talked through how high to take the fade, and left with the shape I had in mind.",
-    "sample": true
-  },
-  {
-    "name": "Eli S.",
-    "haircut": "Scissor cut",
-    "month": "April 2026",
-    "rating": 5,
-    "quote": "First time in his chair. He asked how I wear my hair on a normal day before he picked up the scissors.",
-    "sample": true
-  },
-  {
-    "name": "Alex D.",
-    "haircut": "Buzz cut",
-    "month": "March 2026",
-    "rating": 5,
-    "quote": "Went shorter than usual. He showed me the back in the mirror and checked the edges with me. Loved that little detail.",
-    "sample": true
-  }
-],
+    {
+      "name": "Andreas Georgiou",
+      "month": "December 2026",
+      "rating": 5,
+      "quote": "Showed him a pic on my phone and he got it straight away. Gonna go back.",
+      "sample": true
+    },
+    {
+      "name": "Marios Kyriakou",
+      "month": "December 2026",
+      "rating": 5,
+      "quote": "Went on my lunch break. Had time to grab a freddo after, so I’m happy.",
+      "sample": true
+    },
+    {
+      "name": "Christos Ioannou",
+      "month": "November 2026",
+      "rating": 4,
+      "quote": "Waited a bit on Saturday but my hair came out nice. Next time I’ll go earlier.",
+      "sample": true
+    },
+    {
+      "name": "Stavros Michael",
+      "month": "November 2026",
+      "rating": 5,
+      "quote": "My mate put me on to Xenios. We talked football the whole time lol.",
+      "sample": true
+    },
+    {
+      "name": "Michalis Charalambous",
+      "month": "November 2026",
+      "rating": 5,
+      "quote": "Washed it the next day and it still looked good. Didn’t even have to style it.",
+      "sample": true
+    }
+  ],
   about: { image: "images/barberpic.jpeg", alt: "Xenios Barber" }
 };
 
@@ -251,6 +246,8 @@ reducedMotion.addEventListener('change', applyMotionPreference);
 
 const reviews = (settings.reviews || []).filter(review => review.quote?.trim());
 if (reviews.length) {
+  const allSamples = reviews.every(review => review.sample);
+  if (allSamples) select('#reviews-title').textContent = 'Example reviews';
   const list = select('#review-list');
   const buttons = document.querySelectorAll('[data-review-step]');
   const section = select('#reviews');
@@ -282,8 +279,8 @@ if (reviews.length) {
     const attribution = make('div');
     attribution.className = 'review-author';
     attribution.append(make('strong', review.name || 'Client'));
-    const details = [review.haircut, review.month];
-    attribution.append(make('small', details.filter(Boolean).join(' · ')));
+    if (review.month) attribution.append(make('small', review.month));
+    if (review.sample && !allSamples) attribution.append(make('small', 'Example'));
     const source = httpsUrl(review.sourceUrl);
     if (source && !review.sample) {
       const link = make('a', 'Original review');

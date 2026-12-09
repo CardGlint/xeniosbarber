@@ -16,7 +16,8 @@
 }
 .booking nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   margin: 24px 0 32px;
 }
