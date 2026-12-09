@@ -581,3 +581,5 @@ body:has(#main-menu[open]) { overflow:hidden; }
     to { clip-path: polygon(0 -30%,100% -30%,100% -1%,0 -26%); visibility: hidden; }
   }
 }
+
+img[src$="/pic5.png"] { scale: -1 1; }
