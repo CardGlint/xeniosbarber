@@ -1,22 +1,26 @@
-'use strict';
-{
+(() => {
+  if (location.protocol === 'file:') return;
   let pending = false;
-  async function checkLaunch() {
+  async function check() {
     if (pending || document.hidden) return;
     pending = true;
     try {
-      const response = await fetch('/api/drop', {cache: 'no-store'});
-      if (response.ok) {
-        const {starts, now} = await response.json();
-        if (starts > now) location.reload();
+      const response = await fetch((window.XENIOS_API || '') + '/api/drop', {cache:'no-store'});
+      if (!response.ok) return;
+      const {starts, now} = await response.json();
+      if (starts > now) {
+        const url = new URL('drop.html', location.href);
+        if (location.pathname.endsWith('/book.html')) url.searchParams.set('page','book');
+        location.replace(url.href);
       }
     } catch {
-      // Retry when the tab is active or the next check runs.
+      // Retry on the next check if the connection drops.
     } finally {
       pending = false;
     }
   }
-  setInterval(checkLaunch, 10000);
-  window.addEventListener('pageshow', checkLaunch);
-  document.addEventListener('visibilitychange', checkLaunch);
-}
+  check();
+  window.addEventListener('pageshow', check);
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 10000);
+})();

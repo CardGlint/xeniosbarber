@@ -10,7 +10,7 @@ async function sync() {
   pending = true;
   lastAttempt = performance.now();
   try {
-    const response = await fetch('/api/drop', {cache: 'no-store'});
+    const response = await fetch((window.XENIOS_API || '') + '/api/drop', {cache: 'no-store'});
     if (!response.ok) return;
     const status = await response.json();
     remainingAtSync = status.starts - status.now;
@@ -26,8 +26,8 @@ async function sync() {
           {transform: 'translateY(110%) skewY(-5deg)'}, {transform: 'translateY(0)'}
         ], {duration: 750, fill: 'forwards'}).finished.catch(() => {});
       }
-      const next = new URL(location.href);
-      if (next.pathname !== '/book.html') next.searchParams.set('drop', 'reveal');
+      const next = new URL(new URLSearchParams(location.search).get('page') === 'book' ? 'book.html' : 'index.html', location.href);
+      if (!next.pathname.endsWith('/book.html')) next.searchParams.set('drop', 'reveal');
       location.replace(next.href);
     }
   } catch {
@@ -37,6 +37,7 @@ async function sync() {
   }
 }
 function tick() {
+  if (!Number.isFinite(remainingAtSync)) { if (performance.now() - lastAttempt >= 1000) sync(); return; }
   const seconds = Math.max(0, Math.ceil(remainingAtSync - (performance.now() - syncedAt) / 1000));
   const values = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
   clock.querySelectorAll('strong').forEach((el, i) => {
