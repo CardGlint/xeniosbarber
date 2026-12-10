@@ -16,17 +16,23 @@
     function tag() { window.dataLayer.push(arguments); }
     tag('consent', 'default', {analytics_storage:'granted', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'});
     tag('js', new Date());
-    tag('config', id, {allow_google_signals:false, allow_ad_personalization_signals:false,
-      page_location:location.origin + location.pathname, page_referrer:'', cookie_expires:15552000});
-    window.trackCutSaved = event => tag('event', event);
+    tag('config', id, {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: location.origin + location.pathname,
+      page_referrer: document.referrer ? new URL(document.referrer).origin : ''
+    });
     const script = document.createElement('script');
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
     document.head.append(script);
   }
   function disable() {
+    if (enabled) {
+      function tag() { window.dataLayer.push(arguments); }
+      tag('consent', 'update', {analytics_storage:'denied'});
+    }
     window['ga-disable-' + id] = true;
-    window.trackCutSaved = undefined;
     for (const cookie of document.cookie.split(';')) {
       const name = cookie.trim().split('=')[0];
       if (name !== '_ga' && !name.startsWith('_ga_')) continue;
