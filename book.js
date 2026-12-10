@@ -99,7 +99,10 @@ async function loadSchedule() {
     $('days').replaceChildren(retry);
   }
 }
-const haircutMinutes = 30;
+function slotTime(minutes) {
+  const hour = Math.floor(minutes / 60) % 24;
+  return (hour % 12 || 12) + ':' + String(minutes % 60).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
+}
 let availabilityVersion=0;
 let lastSubmission;
 async function api(path, options={}) {
@@ -157,19 +160,24 @@ for(const [id, offset] of [['prev',-1],['next',1]]) {
 }
 async function renderTimes() {
   const version=++availabilityVersion;
-  const day=$('date').value, current=now();
+  const day=$('date').value;
   $('schedule').hidden=place===2 || !locationAllowsDate(day, place) || day<today();
   const times=$('times');
   times.replaceChildren();
   if($('schedule').hidden) return;
   const dateLabel=new Date(day+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  $('timeCaption').textContent=dateLabel+' · '+haircutMinutes+' min';
+  $('timeCaption').textContent=dateLabel;
   times.textContent='Checking available times…';
-  let available;
+  let available, haircutMinutes;
   try {
     const result=await api('/api/availability?'+new URLSearchParams({day,place}));
     if (version!==availabilityVersion) return;
     available=result.times;
+    haircutMinutes=result.duration;
+    if (!Number.isInteger(haircutMinutes) || haircutMinutes <= 0) {
+      throw new Error('The booking calendar is being updated. Please try again shortly.');
+    }
+    $('timeCaption').textContent=dateLabel+' · '+haircutMinutes+' min';
     times.replaceChildren();
   } catch(error) {
     if (version!==availabilityVersion) return;
@@ -180,11 +188,10 @@ async function renderTimes() {
     times.append(retry);
     return;
   }
-  const groups = new Map();
   for (const value of available) {
-    const [hours, minute] = value.split(':');
-    const hour = Number(hours);
-    const label = (hour % 12 || 12) + ':' + minute + (hour < 12 ? ' AM' : ' PM');
+    const [hour, minute] = value.split(':').map(Number);
+    const start = hour * 60 + minute;
+    const label = slotTime(start) + ' – ' + slotTime(start + haircutMinutes);
     const choice = document.createElement('button');
     choice.textContent = label;
     choice.setAttribute('aria-pressed', String(slot?.value === value));
@@ -193,21 +200,7 @@ async function renderTimes() {
       $('visitRecap').textContent = places[place][0] + ' · ' + dateLabel + ' · ' + label;
       show(2);
     };
-    if (place === 0) {
-      times.append(choice);
-      continue;
-    }
-    if (!groups.has(hour)) {
-      const group = document.createElement('details');
-      const heading = document.createElement('summary');
-      heading.textContent = (hour % 12 || 12) + (hour < 12 ? ' AM' : ' PM');
-      group.append(heading);
-      times.append(group);
-      groups.set(hour, group);
-    }
-    const group = groups.get(hour);
-    if (slot?.value === value) group.open = true;
-    group.append(choice);
+    times.append(choice);
   }
   if(!times.childElementCount) times.textContent='No times available on this date. Choose another date.';
 }
@@ -248,6 +241,7 @@ document.querySelector('form').onsubmit=async e=>{
     status.textContent = 'Saving your request…';
     try {
       await saveBooking({place, day:$('date').value, handle:handle.slice(1), phone});
+      window.trackCutSaved?.('custom_cut_requested');
       status.textContent = 'Request saved. Opening Instagram…';
       $('customDm').hidden = false;
       window.location.assign($('customDm').href);
@@ -287,6 +281,7 @@ $('bookNow').onclick=async()=>{
   button.textContent='Booking…';
   try {
     await saveBooking(details);
+    window.trackCutSaved?.('booking_saved');
     button.hidden=true;
     edit.hidden=true;
     $('status').textContent='Appointment booked.';

@@ -583,3 +583,8 @@ body:has(#main-menu[open]) { overflow:hidden; }
 }
 
 img[src$="/pic5.png"] { scale: -1 1; }
+
+[data-cookie-panel] {position:fixed; bottom:1rem; left:1rem; z-index:9999; max-width:min(24rem,calc(100vw - 2rem)); background:#161616; color:white; padding:1rem; border:1px solid #777; border-radius:.65rem}
+[data-cookie-panel] p {margin:0 0 .75rem}
+[data-cookie-panel] button, [data-cookie-settings] {background:#202020; color:white; border:1px solid #aaa; border-radius:.3rem; padding:.5rem .8rem; cursor:pointer}
+[data-cookie-panel][hidden], [data-cookie-settings][hidden] {display:none}
