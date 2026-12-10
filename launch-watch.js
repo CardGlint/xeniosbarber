@@ -9,8 +9,8 @@
       if (!response.ok) return;
       const {starts, now} = await response.json();
       if (starts > now) {
-        const url = new URL('drop.html', location.href);
-        if (location.pathname.endsWith('/book.html')) url.searchParams.set('page','book');
+        const url = new URL('drop/', document.baseURI);
+        if (location.pathname.replace(/\/$/, '').endsWith('/book')) url.searchParams.set('page','book');
         location.replace(url.href);
       }
     } catch {

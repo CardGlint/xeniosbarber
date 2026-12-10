@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="en">
-<head><script src="booking-config.js"></script><script src="launch-watch.js"></script>
+<head>
+  <script>
+    if (location.protocol.startsWith('http') && location.pathname.endsWith('/index.html')) {
+      history.replaceState(history.state, '', './' + location.search + location.hash);
+    }
+  </script><script src="booking-config.js"></script><script src="launch-watch.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101012">
@@ -35,7 +40,7 @@
         <a href="https://www.instagram.com/xenios_barber/" aria-label="Xenios on Instagram" title="Instagram · @xenios_barber"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.9"/><circle cx="17.4" cy="6.8" r="1.15" fill="currentColor"/></svg></a>
         <a href="https://www.tiktok.com/@xenios_barber" aria-label="Xenios on TikTok" title="TikTok · @xenios_barber"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><path fill="currentColor" d="M15.3 2h-3.5v13.7a2.95 2.95 0 1 1-2.55-2.92V9.2a6.47 6.47 0 1 0 6.05 6.45V8.76a8.15 8.15 0 0 0 4.88 1.62V6.87A4.94 4.94 0 0 1 15.3 2Z"/></svg></a>
       </div>
-<a class="book" data-book href="book.html"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15.5" rx="2"/><path d="M7.5 3v5m9-5v5m-13 2.5h17m-12 5h3"/></g></svg><span>Book a cut</span></a>
+<a class="book" data-book href="book/"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15.5" rx="2"/><path d="M7.5 3v5m9-5v5m-13 2.5h17m-12 5h3"/></g></svg><span>Book a cut</span></a>
 <button id="open-menu" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="main-menu" aria-expanded="false"><svg width="23" height="20" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 3h20M2 10h20M2 17h20" stroke="currentColor" stroke-width="2"/></svg></button>
     </div>
   </header>
@@ -115,7 +120,7 @@
       <p>Nicosia, Cyprus</p>
       <strong class="maker">Made by <a class="underlined" href="https://www.instagram.com/nicksstudiocy/">Nicks Studio</a></strong>
       <div class="footer-links"><a href="https://www.instagram.com/xenios_barber/">Instagram</a><a href="https://www.tiktok.com/@xenios_barber">TikTok</a></div>
-      <a class="book" data-book href="book.html"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15.5" rx="2"/><path d="M7.5 3v5m9-5v5m-13 2.5h17m-12 5h3"/></g></svg><span>Book a cut</span></a>
+      <a class="book" data-book href="book/"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15.5" rx="2"/><path d="M7.5 3v5m9-5v5m-13 2.5h17m-12 5h3"/></g></svg><span>Book a cut</span></a>
     </div>
   </footer>
 

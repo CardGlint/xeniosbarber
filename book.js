@@ -79,7 +79,8 @@ async function loadSchedule() {
   $('schedule').hidden = true;
   renderCalendar();
   try {
-    const result = await api('/api/schedule');
+    const yearMonth = month.getFullYear() + '-' + String(month.getMonth() + 1).padStart(2, '0');
+    const result = await api('/api/schedule?' + new URLSearchParams({month: yearMonth, place}));
     if (request !== scheduleRequest) return;
     schedule = result;
     showPrices(result.prices);
@@ -294,7 +295,7 @@ $('bookNow').onclick=async()=>{
     if(error.status===409) {
       slot=null;
       show(1);
-      await renderTimes();
+      await loadSchedule();
       $('timeCaption').textContent=error.message;
     } else {
       $('status').textContent=error.message || 'Could not confirm your booking. Please retry.';

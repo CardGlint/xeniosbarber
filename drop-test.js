@@ -26,7 +26,7 @@ async function revealSite() {
     }
     await new Promise(resolve => setTimeout(resolve, 750));
   } finally {
-    location.replace('index.html?drop=reveal');
+    location.replace(new URL('./?drop=reveal', document.baseURI));
   }
 }
 function render() {

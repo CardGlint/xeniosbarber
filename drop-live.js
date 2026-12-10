@@ -26,8 +26,8 @@ async function sync() {
           {transform: 'translateY(110%) skewY(-5deg)'}, {transform: 'translateY(0)'}
         ], {duration: 750, fill: 'forwards'}).finished.catch(() => {});
       }
-      const next = new URL(new URLSearchParams(location.search).get('page') === 'book' ? 'book.html' : 'index.html', location.href);
-      if (!next.pathname.endsWith('/book.html')) next.searchParams.set('drop', 'reveal');
+      const next = new URL(new URLSearchParams(location.search).get('page') === 'book' ? 'book/' : './', document.baseURI);
+      if (!next.pathname.endsWith('/book/')) next.searchParams.set('drop', 'reveal');
       location.replace(next.href);
     }
   } catch {
