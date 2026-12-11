@@ -1,15 +1,13 @@
 (() => {
-  const id = window.XENIOS_GA4_ID;
-  if (!/^G-[A-Z0-9]+$/.test(id)) return;
+  const id = document.currentScript.dataset.measurementId || window.XENIOS_GA4_ID;
   const key = 'xenios-analytics-consent-v1';
-  const settings = document.querySelector('[data-cookie-settings]');
   const panel = document.querySelector('[data-cookie-panel]');
   let enabled = false;
   function preference() {
     try { return localStorage.getItem(key); } catch { return null; }
   }
   function enable() {
-    if (enabled) return;
+    if (enabled || !/^G-[A-Z0-9]+$/.test(id)) return;
     enabled = true;
     window['ga-disable-' + id] = false;
     window.dataLayer = window.dataLayer || [];
@@ -47,15 +45,13 @@
     if (choice === 'allow') enable();
     else disable();
   }
-  settings.hidden = false;
-  settings.onclick = () => { panel.hidden = false; panel.querySelector('button').focus(); };
   for (const button of panel.querySelectorAll('button')) {
     button.onclick = () => {
       try { localStorage.setItem(key, button.value); } catch {}
       apply(button.value);
-      settings.focus();
     };
   }
   window.addEventListener('storage', event => { if (event.key === key || !event.key) apply(preference()); });
   apply(preference());
+  if (new URLSearchParams(location.search).has("cookies")) panel.hidden = false;
 })();
