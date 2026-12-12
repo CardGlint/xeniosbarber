@@ -178,21 +178,7 @@ document.querySelectorAll('#gallery .photo-space').forEach((space, index) => {
 });
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const ticker = select('.ticker');
-const tickerToggle = select('.ticker-toggle');
-function setTickerPaused(paused) {
-  ticker.classList.toggle('is-paused', paused);
-  const label = paused ? 'Resume scrolling text' : 'Pause scrolling text';
-  tickerToggle.setAttribute('aria-label', label);
-  tickerToggle.title = label;
-}
-tickerToggle.addEventListener('click', () => setTickerPaused(!ticker.classList.contains('is-paused')));
-function applyMotionPreference() {
-  tickerToggle.hidden = reducedMotion.matches;
-  setTickerPaused(reducedMotion.matches);
-}
-applyMotionPreference();
-reducedMotion.addEventListener('change', applyMotionPreference);
+
 
 async function loadReviews() {
 
