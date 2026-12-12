@@ -24,6 +24,19 @@
     });
   }
   window.pageLoading = {track};
+  const cover = document.querySelector('#featured-space img');
+  if (cover) {
+    if (!cover.complete) {
+      const ready = new Promise(resolve => {
+        cover.addEventListener('load', resolve, {once: true});
+        cover.addEventListener('error', resolve, {once: true});
+        setTimeout(resolve, 4000);
+      });
+      const delay = setTimeout(() => track(ready), 250);
+      ready.then(() => clearTimeout(delay));
+    }
+    return;
+  }
   track(new Promise(resolve => {
     window.addEventListener('load', resolve, {once:true});
     setTimeout(resolve, 15000);

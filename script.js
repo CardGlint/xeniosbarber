@@ -4,7 +4,6 @@ window.XENIOS = {
   setmoreUrl: "",
   shopAddress: "",
   shopMapsUrl: "",
-  featured: { image: "images/mainpic.jpeg", alt: "Xenios Barber cover photo" },
   // Optional review backdrop; otherwise use the first available gallery photo.
   reviewImage: "images/reviewbg.webp",
   about: { image: "images/barberpic.jpeg", alt: "Xenios Barber" }
@@ -70,7 +69,7 @@ for (const dialog of [lightbox, appointments]) {
   });
 }
 
-const artworkPath = "images/fav.jpg";
+const artworkPath = "images/fav.webp";
 const photos = [];
 let currentPhoto;
 const workItems = Array.from(document.querySelectorAll('#gallery figure'), figure => {
@@ -78,16 +77,13 @@ const workItems = Array.from(document.querySelectorAll('#gallery figure'), figur
   return {image: img.getAttribute('src'), alt: img.alt, caption: figure.querySelector('figcaption').textContent};
 });
 
-function showArtwork(container, eager) {
+function showArtwork(container) {
   const artwork = new Image();
   artwork.alt = 'Xenios Barber mascot artwork';
   artwork.loading = 'eager';
   artwork.src = artworkPath;
   container.classList.add('is-artwork');
   container.replaceChildren(artwork);
-  if (container.id === 'featured-space') {
-    container.closest('figure').hidden = false;
-  }
 }
 
 function titleFor(item) {
@@ -105,33 +101,13 @@ function enableViewer(container, item) {
     container.append(trigger);
 }
 
-function attachPhoto(container, item, {viewable = false, eager = false} = {}) {
-  if (viewable && item) photos.push(item);
-  if (!item?.image) {
-    showArtwork(container, eager);
-    if (viewable && item) enableViewer(container, item);
-    return;
-  }
+function attachPortrait(container, item) {
   const img = new Image();
-  img.alt = item.alt || item.caption || '';
-  img.loading = eager ? 'eager' : 'lazy';
+  img.alt = item.alt;
+  img.loading = 'lazy';
   img.decoding = 'async';
-  img.addEventListener('load', () => {
-    container.classList.add('has-photo');
-    if (container.id === 'featured-space') {
-      container.style.setProperty('--cover-ratio', img.naturalWidth / img.naturalHeight);
-      container.style.setProperty('--cover-image', 'url(' + JSON.stringify(img.src) + ')');
-      container.closest('figure').hidden = false;
-    }
-    const emptyLabel = container.querySelector('.placeholder');
-    if (emptyLabel) emptyLabel.hidden = true;
-    if (!viewable) return;
-    enableViewer(container, item);
-  }, {once: container.id !== 'featured-space'});
-  img.addEventListener('error', () => {
-    showArtwork(container, eager);
-    if (viewable && item) enableViewer(container, item);
-  }, {once: true});
+  img.addEventListener('load', () => container.classList.add('has-photo'), {once: true});
+  img.addEventListener('error', () => showArtwork(container), {once: true});
   img.src = item.image;
   container.append(img);
 }
@@ -169,8 +145,13 @@ lightbox.addEventListener('keydown', event => {
   if (event.key === 'ArrowRight') stepPhoto(1);
 });
 
-attachPhoto(select('#featured-space'), settings.featured, {eager: true});
-attachPhoto(select('#about-photo'), settings.about);
+const cover = select('#featured-space img');
+function coverFallback() {
+  showArtwork(cover.parentElement);
+}
+if (cover.complete && !cover.naturalWidth) coverFallback();
+else cover.addEventListener('error', coverFallback, {once: true});
+attachPortrait(select('#about-photo'), settings.about);
 document.querySelectorAll('#gallery .photo-space').forEach((space, index) => {
   const item = workItems[index];
   photos.push(item);
@@ -287,7 +268,7 @@ async function startReviews() {
   reducedMotion.addEventListener('change', updateMotion);
   document.addEventListener('visibilitychange', updateMotion);
 }
-window.pageLoading.track(startReviews());
+startReviews();
 
 if ('IntersectionObserver' in window) {
   const reveal = new IntersectionObserver(entries => {
