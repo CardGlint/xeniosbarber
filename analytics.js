@@ -4,7 +4,8 @@
   const panel = document.querySelector('[data-cookie-panel]');
   let enabled = false;
   function preference() {
-    try { return localStorage.getItem(key); } catch { return null; }
+    const entry = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(key + '='));
+    return entry ? entry.slice(key.length + 1) : null;
   }
   function enable() {
     if (enabled || !/^G-[A-Z0-9]+$/.test(id)) return;
@@ -47,11 +48,12 @@
   }
   for (const button of panel.querySelectorAll('button')) {
     button.onclick = () => {
-      try { localStorage.setItem(key, button.value); } catch {}
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = key + '=' + button.value + '; Path=/; Max-Age=15552000; SameSite=Lax' + secure;
       apply(button.value);
     };
   }
-  window.addEventListener('storage', event => { if (event.key === key || !event.key) apply(preference()); });
+  window.addEventListener('focus', () => apply(preference()));
   apply(preference());
   if (new URLSearchParams(location.search).has("cookies")) panel.hidden = false;
 })();

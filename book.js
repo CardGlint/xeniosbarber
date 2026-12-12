@@ -29,6 +29,7 @@ function show(i, focus=true) {
   indicators[i].setAttribute('aria-current','step');
   indicators.forEach((label,index)=>label.classList.toggle('done', index<i));
   animateChange(stages[i], i < currentStep ? -14 : 14);
+  $('houseNotice').hidden = i !== 3 || place !== 1;
   currentStep = i;
   if(focus){const h=stages[i].querySelector('h1');h.tabIndex=-1;h.focus();}
 }
@@ -39,23 +40,16 @@ places.forEach(([title,detail,path],i)=>{
   b.innerHTML='<span class="icon"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5"><path d="'+path+'"/></svg></span><span><strong>'+title+'</strong><small>'+description+'</small></span>';
   b.onclick=()=>{if(place!==i) slot=null;
     place=i;
+    $('detailsNext').hidden = false;
     $('detailsNext').disabled = false;
     const custom = place === 2;
     $('customInstructions').hidden = !custom;
     indicators[3].hidden = custom;
     $('visitTitle').textContent = custom ? 'Choose a day' : 'Choose a date and time';
-    $('detailsNext').textContent = custom ? 'Book and DM Xenios' : 'Review appointment';
+    $('detailsNext').textContent = custom ? 'Send haircut request' : 'Review appointment';
     $('detailsBack').textContent = custom ? 'Back to dates' : 'Back to times';
     $('customStatus').hidden = true;
     $('customDm').hidden = true;
-    const locationNote = [
-      'Xenios will DM you the shop location.',
-      'Xenios will DM you his house location.'
-    ][place];
-    for (const note of document.querySelectorAll('[data-location-note]')) {
-      note.textContent = locationNote || '';
-      note.hidden = !locationNote;
-    }
     if (!locationAllowsDate($('date').value, place)) {
       $('date').value='';
       slot=null;
@@ -72,12 +66,26 @@ function locationAllowsDate(day, locationIndex) {
   const weekday = (new Date(day+'T12:00:00Z').getUTCDay()+6)%7;
   return schedule.weekdays[locationIndex]?.includes(weekday);
 }
+function showPlaceholders(container, count, label) {
+  const status = document.createElement('span');
+  status.className = 'loading-label';
+  status.setAttribute('role', 'status');
+  status.textContent = label;
+  container.replaceChildren(status);
+  for (let i = 0; i < count; i++) {
+    const shape = document.createElement('span');
+    shape.className = 'loading-shape';
+    shape.setAttribute('aria-hidden', 'true');
+    container.append(shape);
+  }
+}
 async function loadSchedule() {
   const request = ++scheduleRequest;
   schedule = null;
   ++availabilityVersion;
   $('schedule').hidden = true;
   renderCalendar();
+  showPlaceholders($('days'), 28, 'Loading appointment dates');
   try {
     const yearMonth = month.getFullYear() + '-' + String(month.getMonth() + 1).padStart(2, '0');
     const result = await api('/api/schedule?' + new URLSearchParams({month: yearMonth, place}));
@@ -105,10 +113,13 @@ function slotTime(minutes) {
 }
 let availabilityVersion=0;
 let lastSubmission;
-async function api(path, options={}) {
+function api(path, options={}) {
+  return window.pageLoading.track(requestJson(path, options));
+}
+async function requestJson(path, options) {
   if (!window.XENIOS_API) throw new Error('Online booking is not connected yet.');
   const response=await fetch(window.XENIOS_API.replace(/\/$/,'')+path, {
-    ...options, credentials:'omit', cache:'no-store'
+    signal: AbortSignal.timeout(20000), ...options, credentials:'omit', cache:'no-store'
   });
   if (!response.ok) {
     const error=new Error(response.status===409 ? 'That time is already booked. Choose another.' :
@@ -142,9 +153,11 @@ function renderCalendar() {
         dayButton.setAttribute('aria-pressed', String(dayButton===button));
       }
       if (place === 2) {
-        $('detailsNext').disabled = false;
+        $('detailsNext').hidden = false;
+    $('detailsNext').disabled = false;
         $('customStatus').hidden = true;
         $('customDm').hidden = true;
+        $('customInstructions').hidden = false;
         $('visitRecap').textContent = label;
         show(2);
         return;
@@ -167,7 +180,7 @@ async function renderTimes() {
   if($('schedule').hidden) return;
   const dateLabel=new Date(day+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
   $('timeCaption').textContent=dateLabel;
-  times.textContent='Checking available times…';
+  showPlaceholders(times, 4, 'Checking available times');
   let available, haircutMinutes;
   try {
     const result=await api('/api/availability?'+new URLSearchParams({day,place}));
@@ -242,9 +255,11 @@ document.querySelector('form').onsubmit=async e=>{
     try {
       await saveBooking({place, day:$('date').value, handle:handle.slice(1), phone});
       window.trackCutSaved?.('custom_cut_requested');
-      status.textContent = 'Request saved. Opening Instagram…';
-      $('customDm').hidden = false;
-      window.location.assign($('customDm').href);
+      status.textContent = 'Haircut request sent.';
+      button.hidden = true;
+      $('customInstructions').hidden = true;
+      status.hidden = true;
+      openConfirmation(true);
     } catch (error) {
       status.textContent = error.status === 409 ? 'Please go back and choose another day.' : error.message;
       button.disabled = false;
@@ -284,8 +299,9 @@ $('bookNow').onclick=async()=>{
     window.trackCutSaved?.('booking_saved');
     button.hidden=true;
     edit.hidden=true;
+    $('houseNotice').hidden = true;
     $('status').textContent='Appointment booked.';
-    $('confirmation').showModal();
+    openConfirmation(false);
   } catch(error) {
     if(error.status===409) {
       slot=null;
@@ -301,8 +317,15 @@ $('bookNow').onclick=async()=>{
     button.textContent='Book now';
   }
 };
+function openConfirmation(custom) {
+  $('confirmation-title').textContent = custom ? 'Haircut request sent' : 'You’re booked!';
+  $('confirmation-note').textContent = custom
+    ? 'DM Xenios to agree on a place, time and price.'
+    : 'Your appointment is saved. See you in the chair.';
+  $('confirmation').showModal();
+}
 $('closeConfirmation').onclick=()=>$('confirmation').close();
-$('confirmation').onclose=()=>$('summary').focus();
+$('confirmation').onclose=()=>$(place === 2 ? 'detailsBack' : 'summary').focus();
 show(0,false);
 
 function showPrices(values) {

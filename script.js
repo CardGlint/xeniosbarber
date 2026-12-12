@@ -5,53 +5,8 @@ window.XENIOS = {
   shopAddress: "",
   shopMapsUrl: "",
   featured: { image: "images/mainpic.jpeg", alt: "Xenios Barber cover photo" },
-  work: [
-    { name: "", date: "", haircut: "", caption: "Side profile", image: "images/pic1.jpeg", alt: "" },
-    { name: "", date: "", haircut: "", caption: "Haircut detail", image: "images/pic2.jpeg", alt: "" },
-    { name: "", date: "", haircut: "", caption: "Texture", image: "images/pic3.jpeg", alt: "" },
-    { name: "", date: "", haircut: "", caption: "In the chair", image: "images/pic4.jpeg", alt: "" },
-    { name: "", date: "", haircut: "Burst fade", caption: "Burst fade", image: "images/pic5.png", alt: "Burst fade haircut" },
-    { name: "", date: "", haircut: "", caption: "this could be u", image: "images/fav.jpg", alt: "Xenios Barber profile artwork" }
-  ],
   // Optional review backdrop; otherwise use the first available gallery photo.
   reviewImage: "images/reviewbg.webp",
-  reviews: [
-    {
-      "name": "Andreas Georgiou",
-      "month": "December 2026",
-      "rating": 5,
-      "quote": "Showed him a pic on my phone and he got it straight away. Gonna go back.",
-      "sample": true
-    },
-    {
-      "name": "Marios Kyriakou",
-      "month": "December 2026",
-      "rating": 5,
-      "quote": "Went on my lunch break. Had time to grab a freddo after, so I’m happy.",
-      "sample": true
-    },
-    {
-      "name": "Christos Ioannou",
-      "month": "November 2026",
-      "rating": 4,
-      "quote": "Waited a bit on Saturday but my hair came out nice. Next time I’ll go earlier.",
-      "sample": true
-    },
-    {
-      "name": "Stavros Michael",
-      "month": "November 2026",
-      "rating": 5,
-      "quote": "My mate put me on to Xenios. We talked football the whole time lol.",
-      "sample": true
-    },
-    {
-      "name": "Michalis Charalambous",
-      "month": "November 2026",
-      "rating": 5,
-      "quote": "Washed it the next day and it still looked good. Didn’t even have to style it.",
-      "sample": true
-    }
-  ],
   about: { image: "images/barberpic.jpeg", alt: "Xenios Barber" }
 };
 
@@ -118,7 +73,10 @@ for (const dialog of [lightbox, appointments]) {
 const artworkPath = "images/fav.jpg";
 const photos = [];
 let currentPhoto;
-const workItems = Array.isArray(settings.work) ? settings.work.filter(item => item.image) : [];
+const workItems = Array.from(document.querySelectorAll('#gallery figure'), figure => {
+  const img = figure.querySelector('img');
+  return {image: img.getAttribute('src'), alt: img.alt, caption: figure.querySelector('figcaption').textContent};
+});
 
 function showArtwork(container, eager) {
   const artwork = new Image();
@@ -213,19 +171,11 @@ lightbox.addEventListener('keydown', event => {
 
 attachPhoto(select('#featured-space'), settings.featured, {eager: true});
 attachPhoto(select('#about-photo'), settings.about);
-for (const item of workItems) {
-  const figure = make('figure');
-  const space = make('div');
-  space.className = 'photo-space';
-  const mark = make('span');
-  mark.className = 'crop-mark';
-  mark.setAttribute('aria-hidden', 'true');
-  space.append(mark);
-  const caption = make('figcaption', titleFor(item));
-  figure.append(space, caption);
-  select('#gallery').append(figure);
-  attachPhoto(space, item, {viewable: true});
-}
+document.querySelectorAll('#gallery .photo-space').forEach((space, index) => {
+  const item = workItems[index];
+  photos.push(item);
+  enableViewer(space, item);
+});
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const ticker = select('.ticker');
@@ -244,12 +194,21 @@ function applyMotionPreference() {
 applyMotionPreference();
 reducedMotion.addEventListener('change', applyMotionPreference);
 
-const reviews = (settings.reviews || []).filter(review => review.quote?.trim());
-if (reviews.length) {
-  const allSamples = reviews.every(review => review.sample);
-  if (allSamples) select('#reviews-title').textContent = 'Example reviews';
+async function loadReviews() {
+
+  try {
+    const response = await fetch(window.XENIOS_API + '/api/reviews', {signal: AbortSignal.timeout(4000)});
+    if (response.ok) {
+      const reviews = await response.json();
+      if (Array.isArray(reviews) && reviews.length) return reviews;
+    }
+  } catch {}
+  return [];
+}
+async function startReviews() {
+  const reviews = await loadReviews();
+  if (!reviews.length) { select('#reviews').hidden = true; return; }
   const list = select('#review-list');
-  const buttons = document.querySelectorAll('[data-review-step]');
   const section = select('#reviews');
   const backdrop = new Image();
   backdrop.className = 'review-backdrop';
@@ -265,7 +224,6 @@ if (reviews.length) {
   backdrop.addEventListener('error', loadBackdrop);
   section.prepend(backdrop);
   section.hidden = false;
-  select('.review-buttons').hidden = false;
   loadBackdrop();
   for (const review of reviews) {
     const card = make('li');
@@ -279,8 +237,6 @@ if (reviews.length) {
     const attribution = make('div');
     attribution.className = 'review-author';
     attribution.append(make('strong', review.name || 'Client'));
-    if (review.month) attribution.append(make('small', review.month));
-    if (review.sample && !allSamples) attribution.append(make('small', 'Example'));
     const source = httpsUrl(review.sourceUrl);
     if (source && !review.sample) {
       const link = make('a', 'Original review');
@@ -291,26 +247,61 @@ if (reviews.length) {
     card.append(make('blockquote', '“' + review.quote + '”'), attribution);
     list.append(card);
   }
-  function updateReviewControls() {
-    const gap = parseFloat(getComputedStyle(list).columnGap);
-    const stride = list.firstElementChild.offsetWidth + gap;
-    const count = Math.min(reviews.length, Math.max(1, Math.floor((list.clientWidth + gap + 2) / stride)));
-    const first = Math.min(reviews.length - count + 1, 1 + Math.round(list.scrollLeft / stride));
-    const range = count === 1 ? String(first) : first + '–' + (first + count - 1);
-    select('#review-position').textContent = range + ' / ' + reviews.length;
-    buttons[0].disabled = list.scrollLeft <= 2;
-    buttons[1].disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
+  const originals = Array.from(list.children);
+  const copies = [];
+  // Enough repeated cards to fill the widest layout on either side of a wrap.
+  while (copies.length < originals.length + Math.max(4, originals.length)) {
+    for (const card of originals) {
+      const copy = card.cloneNode(true);
+      copy.setAttribute('aria-hidden', 'true');
+      copy.inert = true;
+      list.append(copy);
+      copies.push(copy);
+    }
   }
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      const stride = list.firstElementChild.offsetWidth + parseFloat(getComputedStyle(list).columnGap);
-      list.scrollBy({left: stride * Number(button.dataset.reviewStep), behavior: reducedMotion.matches ? 'instant' : 'smooth'});
-    });
+  let span;
+  const measure = () => { span = copies[0].offsetLeft - originals[0].offsetLeft; };
+  list.addEventListener('scroll', () => {
+    if (!span || reducedMotion.matches) return;
+    if (list.scrollLeft < 1) list.scrollLeft += span;
+    else if (list.scrollLeft >= 2 * span) list.scrollLeft -= span;
+  }, {passive:true});
+  new ResizeObserver(measure).observe(list);
+  let held = false;
+  let touching = false;
+  let resumeAt = 0;
+  let last = 0;
+  let fraction = 0;
+  list.addEventListener('pointerdown', () => { held = true; });
+  for (const event of ['pointerup','pointercancel','blur']) window.addEventListener(event, () => { held = false; });
+  list.addEventListener('touchstart', () => { touching = true; }, {passive:true});
+  for (const event of ['touchend','touchcancel']) list.addEventListener(event, () => {
+    touching = false;
+    resumeAt = performance.now() + 180;
+  }, {passive:true});
+  list.addEventListener('wheel', () => { resumeAt = performance.now() + 180; }, {passive:true});
+  let frame;
+  function move(now) {
+    if (span && !held && !touching && now > resumeAt && !list.matches(':focus-visible, :has(:focus-visible)')) {
+      fraction += Math.min(now - last, 50) * .088;
+      const pixels = Math.floor(fraction);
+      fraction -= pixels;
+      if (pixels) list.scrollLeft = list.scrollLeft + pixels;
+    }
+    last = now;
+    frame = requestAnimationFrame(move);
   }
-  list.addEventListener('scroll', updateReviewControls, {passive: true});
-  window.addEventListener('resize', updateReviewControls);
-  updateReviewControls();
+  let visible = false;
+  function updateMotion() {
+    cancelAnimationFrame(frame);
+    copies.forEach(card => { card.hidden = reducedMotion.matches; });
+    if (visible && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(move);
+  }
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updateMotion(); }).observe(list);
+  reducedMotion.addEventListener('change', updateMotion);
+  document.addEventListener('visibilitychange', updateMotion);
 }
+window.pageLoading.track(startReviews());
 
 if ('IntersectionObserver' in window) {
   const reveal = new IntersectionObserver(entries => {
