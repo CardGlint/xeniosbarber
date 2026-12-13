@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const stages = [...document.querySelectorAll('article section')];
 const indicators = [...document.querySelectorAll('nav span')];
 const places = [
-  ['Barber shop','In the shop','M3 10h18l-2-6H5l-2 6Zm2 1v9h14v-9m-9 9v-6h4v6'],
+  null, // Location 0 is reserved for the dashboard.
   ["Xenios' house",'Private haircut','m2 11 10-8 10 8m-17-1v11h14V10m-9 11v-7h4v7'],
   ['Custom location','Private haircut at your place','M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z']
 ];
@@ -33,10 +33,13 @@ function show(i, focus=true) {
   currentStep = i;
   if(focus){const h=stages[i].querySelector('h1');h.tabIndex=-1;h.focus();}
 }
-places.forEach(([title,detail,path],i)=>{
+places.forEach((entry,i)=>{
+  if (!entry) return;
+  const [title,detail,path] = entry;
   const price = priceForPlace(i);
   const description = price ? detail + ' · ' + price : detail;
   const b=document.createElement('button');b.className='spot';
+  b.dataset.place = i;
   b.innerHTML='<span class="icon"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5"><path d="'+path+'"/></svg></span><span><strong>'+title+'</strong><small>'+description+'</small></span>';
   b.onclick=()=>{if(place!==i) slot=null;
     place=i;
@@ -44,17 +47,14 @@ places.forEach(([title,detail,path],i)=>{
     $('detailsNext').disabled = false;
     const custom = place === 2;
     $('customInstructions').hidden = !custom;
-    indicators[3].hidden = custom;
     $('visitTitle').textContent = custom ? 'Choose a day' : 'Choose a date and time';
-    $('detailsNext').textContent = custom ? 'Send haircut request' : 'Review appointment';
+    $('detailsNext').textContent = custom ? 'Review request' : 'Review appointment';
     $('detailsBack').textContent = custom ? 'Back to dates' : 'Back to times';
-    $('customStatus').hidden = true;
-    $('customDm').hidden = true;
     if (!locationAllowsDate($('date').value, place)) {
       $('date').value='';
       slot=null;
     }
-    [...$('locations').children].forEach((el,n)=>el.setAttribute('aria-pressed',String(i===n)));show(1);loadSchedule()};
+    [...$('locations').children].forEach((el)=>el.setAttribute('aria-pressed',String(el===b)));show(1);loadSchedule()};
   $('locations').append(b);
 });
 const today = () => now().slice(0,10);
@@ -155,8 +155,6 @@ function renderCalendar() {
       if (place === 2) {
         $('detailsNext').hidden = false;
     $('detailsNext').disabled = false;
-        $('customStatus').hidden = true;
-        $('customDm').hidden = true;
         $('customInstructions').hidden = false;
         $('visitRecap').textContent = label;
         show(2);
@@ -245,32 +243,13 @@ document.querySelector('form').onsubmit=async e=>{
   const invalid=fields.filter(field=>!validateField(field));
   if(invalid.length){$(invalid[0]).focus();return;}
   const date=new Date($('date').value+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'full'}),location=places[place][0],handle='@'+$('handle').value.trim().replace(/^@/,'');
-  if (place === 2) {
-    const button = $('detailsNext'), status = $('customStatus');
-    if (button.disabled) return;
-    button.disabled = true;
-    $('detailsBack').disabled = true;
-    status.hidden = false;
-    status.textContent = 'Saving your request…';
-    try {
-      await saveBooking({place, day:$('date').value, handle:handle.slice(1), phone});
-      window.trackCutSaved?.('custom_cut_requested');
-      status.textContent = 'Haircut request sent.';
-      button.hidden = true;
-      $('customInstructions').hidden = true;
-      status.hidden = true;
-      openConfirmation(true);
-    } catch (error) {
-      status.textContent = error.status === 409 ? 'Please go back and choose another day.' : error.message;
-      button.disabled = false;
-    } finally {
-      $('detailsBack').disabled = false;
-    }
-    return;
-  }
-  const rows=[['Location',location],['Date',date],['Time',slot.label],['Instagram',handle],['Phone','+357 '+phone]];
+  const custom = place === 2;
+  $('reviewTitle').textContent = custom ? 'Review your haircut request' : 'Review your appointment';
+  $('bookNow').textContent = custom ? 'Send haircut request' : 'Confirm booking';
+  const rows = [['Location',location],['Date',date],['Time',custom ? 'Agree by DM' : slot.label],
+                ['Instagram',handle],['Phone','+357 '+phone]];
   const price = priceForPlace(place);
-  if (price) rows.push(['Price', price]);
+  if (custom || price) rows.push(['Price', custom ? 'Agree by DM' : price]);
   $('summary').replaceChildren();
   for(const [label,value] of rows){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;row.append(dt,dd);$('summary').append(row)}
   $('bookNow').hidden=false;
@@ -287,34 +266,40 @@ async function saveBooking(details) {
 $('bookNow').onclick=async()=>{
   const button=$('bookNow');
   if(button.hidden || button.disabled) return;
-  const details={place, day:$('date').value, time:slot.value,
+  const custom = place === 2;
+  const details={place, day:$('date').value,
     handle:$('handle').value.trim().replace(/^@/,''), phone:$('phone').value.replace(/\s/g,''),
-    address:''};
+    };
+  if (!custom) Object.assign(details, {time:slot.value, address:''});
   const edit=document.querySelector('section:last-of-type .back');
   button.disabled=true;
   edit.disabled=true;
-  button.textContent='Booking…';
+  button.textContent=custom ? 'Sending…' : 'Booking…';
   try {
     await saveBooking(details);
-    window.trackCutSaved?.('booking_saved');
+    window.trackCutSaved?.(custom ? 'custom_cut_requested' : 'booking_saved');
     button.hidden=true;
     edit.hidden=true;
     $('houseNotice').hidden = true;
-    $('status').textContent='Appointment booked.';
-    openConfirmation(false);
+    $('status').textContent=custom ? 'Haircut request sent.' : 'Appointment booked.';
+    openConfirmation(custom);
   } catch(error) {
     if(error.status===409) {
       slot=null;
       show(1);
       await loadSchedule();
-      $('timeCaption').textContent=error.message;
+      if (custom) {
+        $('visitTitle').textContent = 'That day is unavailable. Choose another day.';
+      } else {
+        $('timeCaption').textContent = error.message;
+      }
     } else {
       $('status').textContent=error.message || 'Could not confirm your booking. Please retry.';
     }
   } finally {
     button.disabled=false;
     edit.disabled=false;
-    button.textContent='Book now';
+    button.textContent=custom ? 'Send haircut request' : 'Confirm booking';
   }
 };
 function openConfirmation(custom) {
@@ -325,12 +310,13 @@ function openConfirmation(custom) {
   $('confirmation').showModal();
 }
 $('closeConfirmation').onclick=()=>$('confirmation').close();
-$('confirmation').onclose=()=>$(place === 2 ? 'detailsBack' : 'summary').focus();
+$('confirmation').onclose=()=>$('summary').focus();
 show(0,false);
 
 function showPrices(values) {
   prices = values || {};
-  [...$('locations').children].forEach((button,index)=>{
+  [...$('locations').children].forEach(button=>{
+    const index = Number(button.dataset.place);
     const price = priceForPlace(index);
     button.querySelector('small').textContent = places[index][1] + (price ? ' · ' + price : '');
   });
